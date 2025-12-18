@@ -1,0 +1,703 @@
+\section*{Definitions}
+\begin{itemize}
+    \item \textbf{CT Signal} $x(t)$: $t\in\mathbb{R},x(t)\in\mathbb{R}$ 
+    \item \textbf{DT Signal} $x[n]$: $n\in\mathbb{Z}$, $x[n]\in\mathbb{R}$
+    \item \textbf{Notation}
+    \begin{itemize}
+        \item $x$ denotes a signal, function of time
+        \item $x[n]$ indicates value of $x$ at discrete time $n$
+        \item $x(t)$ indicates value of $x$ at continuous time $t$
+        \item $\{x[n]\}$ refers to entire DT sequence
+        \item $\{x(t)\}$ refers to entire CT signal
+    \end{itemize}
+    \item \textbf{System} $G$ operates on input $u$ to produce output $y$
+    \item \textbf{Uniform sampling}: $x[n]=x(nT_s)$ $\forall n\in\mathbb{Z}$
+    \begin{itemize}
+        \item discretises CT signal with $\omega_s=2\pi f_s$
+        \item $T_s$ - sampling period, $f_s=\frac{1}{T_s}$ - sampling freq.
+    \end{itemize}
+    \item \textbf{Zero-Order Hold}: DT $\to$ CT signal $x(t)=x[n]$, $n T_{s} \leq t<(n+1) T_{s}$
+\end{itemize}
+
+\section*{Discretization of CT Systems}
+\begin{itemize}
+    \item Definition DT system: $G_d:=S\cdot G_c\cdot H$
+    \includegraphics[scale=0.4]{Media/dt_system.PNG}
+    \item CT LTI state-space description:
+    \begin{align*}
+        \dot{q}(t)=A_{\mathrm{c}} q(t)+B_{\mathrm{c}} u(t)\\
+        y(t)=C_{\mathrm{c}} q(t)+D_{\mathrm{c}} u(t)
+    \end{align*}
+    with analytical solution:
+        $q(t)=e^{A_{\mathrm{c}} t} q(0)+\int_{0}^{t} e^{A_{\mathrm{c}}(t-\tau)} B_{\mathrm{c}} u(\tau) d \tau$
+    \item No input state equation (CT): $\dot{r}(t)=M r(t)$, solution $r(t)=e^{M t}\cdot r(0)$
+    \item Taylor expansion of $e^{M t}:=\mathbb{I}+M t+\frac{(M t)^{2}}{2}+\cdots+\frac{(M t)^{k}}{k !}=\sum_{k=0}^{\infty} \frac{(M t)^{k}}{k !}$
+    \begin{itemize}
+        \item Matrix $M$ is \textbf{nilpotent} if $M^n=0, n>0$
+    \end{itemize}
+    
+    \item \textbf{Euler forward method}: $\dot{r}(0) \approx \frac{r(t)-r(0)}{t}$, $\dot{p}(t) \approx \frac{p\left(t+T_{s}\right)-p(t)}{T_{s}}=\frac{y[n+1]-y[n]}{T_{s}}$\\
+    $e^{M t} \approx \mathbb{I}+M t$ $\rightarrow$ $r(t)\approx r(0)+tM r(0)$
+    \item \textbf{Exact discretization}:
+    \begin{align*}
+        q(0)=q[0],\ u(0)=u[0],\ 0\leq t< T_s\\
+        \left[\begin{array}{c}\dot{q}(t) \\ \dot{u}(t)\end{array}\right]=\underbrace{\left[\begin{array}{cc}A_{\mathrm{c}} & B_{\mathrm{c}} \\ 0 & 0\end{array}\right]}_{=: M}\cdot\left[\begin{array}{l}q(t) \\ u(t)\end{array}\right]\\
+        \left[\begin{array}{l}q(t) \\ u(t)\end{array}\right]=
+        \left[\begin{array}{l}q\left(T_{s}^{-}\right) \\ u\left(T_{s}^{-}\right)\end{array}\right]=F\left[\begin{array}{l}q(0) \\ u(0)\end{array}\right]\\
+        F=\left[\begin{array}{ll}F_{11} & F_{12} \\ 0 & \mathbb{I}\end{array}\right]=e^{M T_{s}}\\
+    A_{\mathrm{d}}=F_{11},\ B_{\mathrm{d}}=F_{12},\ C_{\mathrm{d}}=C_{\mathrm{c}},\ D_{\mathrm{d}}=D_{\mathrm{c}}
+    \end{align*}
+    \begin{itemize}
+        \item Exact solution to ODE, but information is still lost by discretization
+        \item Note:  exact discretization assumes that input is constant during each time step
+    \end{itemize}
+\end{itemize}
+
+\section*{Classification of Systems}
+\begin{itemize}
+    \item Memoryless: $y[n]=f_n(u[n])$
+    \begin{itemize}
+        \item Output only dependent on input at same timestep
+    \end{itemize} 
+    \item Causal/non-anticipative: $y[n]=f_n(u[k])$, $k\leq n$, $h[n]=0,\ n<0$
+    \begin{itemize}
+        \item Output only dependent on present and/or past inputs
+    \end{itemize}
+    \item Linear: $G\{u[n]\}=\mathrm{G}\left\{\alpha_{1} u_{1}[n]+\alpha_{2} u_{2}[n]\right\}=\alpha_{1} \mathrm{G}\left\{u_{1}[n]\right\}+\alpha_{2} \mathrm{G}\left\{u_{2}[n]\right\}$
+    \begin{itemize}
+        \item Superposition principle holds 
+    \end{itemize}
+    \item Time-invariant: timing of input has no influence on output
+    \begin{itemize}
+        \item Proof: time-shift in the input sequence with some constant delay $k$ causes the same delay in the output sequence
+        \item I.e. if ${u_2[n]}={u_1[n-k]}$ (subtract $k$ from $u_1$ argument), then $y_2[n]=y_1[n-k]$
+    \end{itemize}
+    \item BIBO stability of linear systems: BIBO stable if $\exists M$ s.t. if $u[n]<1\ \forall n$ it holds that $y[n]<M\ \forall n$
+\end{itemize}
+
+\section*{LTI System Response to Inputs}
+\begin{itemize}
+    \item Unit impulse $\delta[n]:=\left\{\begin{array}{ll}1 & n=0 \\ 0 & n \neq 0\end{array}\right.$
+    \begin{itemize}
+        \item Impulse response $\{h[n]\}:=G\{\delta[n]\}$:\\
+        Using $u[n]=\sum_{k=-\infty}^{\infty} u[k] \delta[n-k]$, $\{h[n]\}=\sum_{k=-\infty}^{\infty} u[k]\{h[n-k]\}$
+    \end{itemize}
+    \item Unit step $s[n]:=\left\{\begin{array}{ll}1 & n \geq 0 \\ 0 & n<0\end{array}\right.$
+    \begin{itemize}
+        \item $s(t)=\int_{-\infty}^{t} \delta(\tau) d \tau$, $s[n]=\sum_{k=-\infty}^{n} \delta[k]$
+        \item $\frac{d}{d t} s(t)=\lim _{\epsilon \rightarrow 0} \frac{s(t)-s(t-\epsilon)}{\epsilon}=\delta(t)$, $\{s[n]\}-\{s[n-1]\}=\{\delta[n]\}$
+        \item Step response $\{r[n]\}:=\{s[n]\} *\{h[n]\}=\{h[n]\} *\{s[n]\}=\sum_{k=-\infty}^{\infty} h[k]\{s[n-k]\}=\left\{\sum_{k=-\infty}^{n} h[k]\right\}$\\
+        $r[n]-r[n-1]=\sum_{k=-\infty}^{n} h[k]-\sum_{k=-\infty}^{n-1} h[k]=h[n]$
+    \end{itemize}
+    \item DT signals expressed as linear combination of time-shifted unit impulses
+    \begin{align*}
+        x[n]=\sum_{k=-\infty}^{\infty} x[k] \delta[n-k],\quad
+        \{x[n]\}=\sum_{k=-\infty}^{\infty} x[k]\{\delta[n-k]\}
+    \end{align*}
+    \item Causal system with causal input: $y[n]=\sum_{k=0}^{n} u[k] h[n-k]=\sum_{k=0}^{n} h[k] u[n-k]$, note: causal output
+    \item LTI system is stable iff $\sum_{k=-\infty}^{\infty}|h[k]|<\infty$ (absolutely summable)
+    \item Finite impuls response (FIR): $\exists N\in\mathbb{Z}$ s.t. $h[n]=0\ \forall n\geq N$ (i.e. unbounded length of impulse response), otherwise IIR
+\end{itemize}
+
+\section*{Convolution}
+\begin{itemize}
+    \item Convolution between two sequences:
+    $x * h=\{x[n]\} *\{h[n]\}:=\sum_{k=-\infty}^{\infty} x[k]\{h[n-k]\}\Rightarrow y=u*h$\\
+    Note: impulse response of LTI system fully determines system
+    \item Properties
+    \begin{itemize}
+        \item Commutative: $x*h=h*x$
+        \item Associative: $\left(x * h_{1}\right) * h_{2}=x *\left(h_{1} * h_{2}\right)$
+        \item Distributive: $x *\left(h_{1}+h_{2}\right)=x * h_{1}+x * h_{2}$
+    \end{itemize}
+    \item Order in which LTI systems are cascaded is irrelevant (see properties)
+\end{itemize}
+
+\section*{Linear Constant-Coefficient Difference Equations (LCCDE)}
+
+\begin{itemize}
+    \item Signal relationships: differential equations (CT) $\to$ difference eqns. (DT)
+    \item LCCDE: $\sum_{k=0}^{N} a_{k} y[n-k]=\sum_{k=0}^{M} b_{k} u[n-k],\ a_{k}, b_{k} \in \mathbb{R}$
+    \begin{itemize}
+        \item Recursive definition: $y[n]=\frac{1}{a_{0}}\left(\sum_{k=0}^{M} b_{k} u[n-k]-\sum_{k=1}^{N} a_{k} y[n-k]\right)$
+    \end{itemize}
+    \item Conversion LCCDE $\to$ state-space:
+    \begin{small}
+$
+    \left[\begin{array}{c|c}
+	A & b\\
+	\hline
+	c & d
+\end{array}\right]=$
+\vspace{0.2cm}
+$\left[\begin{array}{c c c c c c | c}
+	0 & 1 & 0 & \cdots & \cdots & 0 & 0\\
+	0 & 0 & 1 & 0 & \cdots & 0 & 0\\
+	\cdots & \cdots & \cdots  & \cdots & \cdots & \cdots & \vdots\\
+	0 &  & \cdots & \cdots & 0 & 1 & 0\\
+	-a_N & -a_{N-1} & -a_{N-2} & \cdots & -a_2 & -a_1 & b_0\\
+	\hline
+	-a_N & -a_{N-1} & -a_{N-2} & \cdots & -a_2 & -a_1 & b_0\\
+\end{array}\right]
+$
+\end{small}\\
+    
+    \item Impulse response of a DT LTI system with SS description:
+    \begin{align*}
+        &q[n]=A^{n} q[0]+\sum_{k=0}^{n-1} A^{n-k-1} B u[k],\ n\geq 0 \\
+        &y[n]=C q[n]+D u[n]=C A^{n} q[0]+C \sum_{k=0}^{n-1} A^{n-k-1} B u[k]+D u[n],\ n \geq 1
+    \end{align*}
+    With zero initial conditions $q[n]=0,\ n\leq 0$ and $u[n]=\delta[n]\ \forall n$ the impulse response $h$ for $n\geq 0$ is $h=\left\{D, C B, C A B, \ldots, C A^{n-1} B, \ldots\right\}$
+    \item Relation between LCCDE and FIR/IIR LTI systems:
+    \begin{itemize}
+        \item A system of the (non-recursive) form $y[n]=\sum_{k=0}^{M} b_{k} u[n-k], \text { for some integer } M$ has a FIR
+    \end{itemize}
+\end{itemize}
+
+\section*{Periodic Signals}
+\begin{itemize}
+    \item \textbf{Complex exponential sequence}: $x[n]=z^{n} =\left(|z|e^{j \Omega}\right)^{n} =|z|^{n} e^{j \Omega n}=|z|^{n}(\cos(\Omega n)+j\sin(\Omega n))$
+    \item \textbf{DT frequencies}: $\Omega$ and $\Omega + 2\pi k$ give identical sequences $\rightarrow \cos ((\Omega+2 \pi k) n)=\cos (\Omega n),$ for $k \in \mathbb{Z}$, DT frequency restricted to an interval of length $2\pi$
+    \item \textbf{Periodic signals}: Sequence $x$ periodic if integer $N>0$ exists s.t. $x[n+N]=x[n] \rightarrow x[n+mN]=x[n]$, fundamental period: smallest $N$
+    \begin{itemize}
+        \item Signal with multiple periodic frequency components: find periods $N_i$ that satisfy $N_i=m_i\frac{2\pi}{\Omega_0}$, then the fundamental period $N$ is the LCM of $N_i$
+    \end{itemize}
+    \item \textbf{Periodicity constraint}: CT sinusoid $cos(wt)$ always periodic with $T=\frac{2\pi}{|\omega|}$, if uniformly sampled with $T_S\rightarrow$ DT signal $\{x[n]\}=\{\cos (\Omega n)\}$ with $\Omega=\omega T_S=\frac{\omega}{f_s}$, DT signal periodic iff $\frac{\Omega}{2\pi}=\frac{m}{N}$, for some integers $m$ (periods observed in interval of length $N$) and $N$.
+\end{itemize}
+\section*{Eigenfunctions of LTI Systems}
+\begin{itemize}
+    \item $\{z^n\}$ is an eigenfunction of $G$ with eigenvalue $H(z)$
+\end{itemize}
+\begin{small}
+\begin{align*}
+    \{y[n]\}&=\mathrm{G}\left\{z^{n}\right\} =\sum_{k=-\infty}^{\infty} h[k]\left\{z^{n-k}\right\} =\sum_{k=-\infty}^{\infty} h[k]\left\{z^{n} z^{-k}\right\}\\ &=\sum_{k=-\infty}^{\infty} h[k] z^{-k}\left\{z^{n}\right\} =\underbrace{H(z)}_{EV}\underbrace{z^{n}}_{EF},\ H(z) =\sum_{k=-\infty}^{\infty} h[k] z^{-k}
+\end{align*}
+\end{small}
+\section*{The z-Transform}
+\begin{itemize}
+    \item CT system analysis in FD via Laplace transform; DT system analysis in FD via z-transform
+    \item Definition: $X(z):=\sum_{n=-\infty}^{\infty} x[n] z^{-n},\ z \in \mathbb{C}$
+    \begin{itemize}
+        \item Infinite geometric series (convergence for $|r|<1$: $\sum_{n=0}^\infty a_1\cdot r^n=\frac{a_1}{1-r}$)
+    \end{itemize}
+    \item \textbf{Linearity}: $a_{1}\left\{x_{1}[n]\right\}+a_{2}\left\{x_{2}[n]\right\} \longleftrightarrow a_{1} X_{1}(z)+a_{2} X_{2}(z)$
+    \item \textbf{Time-shifting}:  $\{x[n-1]\} \longleftrightarrow z^{-1} X(z)$, $\{x[n+1]\} \longleftrightarrow z X(z)$
+    \item \textbf{Convolution}:  $\left\{x_{1}[n]\right\} *\left\{x_{2}[n]\right\} \longleftrightarrow X_{1}(z) \cdot X_{2}(z)$
+    \item \textbf{Accumulation}: $\quad\left\{\sum_{k=-\infty}^{n} x[k]\right\} \longleftrightarrow \frac{z}{z-1} X(z)$
+    \item \textbf{Differentiation}: $\quad\{n x[n]\} \longleftrightarrow-z \frac{d}{d z} X(z)$
+    \item \textbf{TF of LTI systems}: $\{y[n]\}=\{u[n]\} *\{h[n]\} \longleftrightarrow Y(z)=U(z) H(z)$
+    \item \textbf{TF from LCCDE}: $\sum_{k=0}^{N} a_{k} y[n-k]=\sum_{k=0}^{M} b_{k} u[n-k] \longleftrightarrow \sum_{k=0}^{N} a_{k} z^{-k} Y(z)=\sum_{k=0}^{M} b_{k} z^{-k} U(z) \longleftrightarrow$ $\frac{Y(z)}{U(z)}=\frac{b_{0}+b_{1} z^{-1}+\ldots+b_{M} z^{-M}}{a_{0}+a_{1} z^{-1}+\ldots+a_{N} z^{-N}}=H(z)$, $a_0=1$
+    \item \textbf{TF from ss}: $H(z) =\frac{Y(z)}{U(z)}=C(z I-A)^{-1} B+D$
+    \item \textbf{Stability for causal systems}: Given a transfer function $H(z),$ there exists a stable and causal interpretation for the underlying system iff all poles of $H(z)$ are inside the unit circle. That is, given pole $p$ (a value $p$ for which $|H(p)|=\infty),$ then $|p|<1$
+    \item \textbf{Stability for non-causal systems}: Given the transfer function $H(z),$ there exists a stable, but not necessarily causal, interpretation for the underlying system iff $H(z)$ has no poles on the unit circle. That is, if $|H(p)|=\infty$, then $|p| \neq 1$
+    \item For unique specification of a sequence in DT domain, the z-transform must also include the region of convergence (ROC) i.e. values of $z$ for which $X(z)$ converges (in practice, we require system to be causal and thus neglect ROC)
+\end{itemize}
+
+\section*{DT Fourier Transform}
+
+\begin{itemize}
+    \item Used for general, infinitely long, absolutely summable signals
+    \item DT Signal $\{x[n]\}\overset{\text{FT}}{\longleftrightarrow}=\mathcal{F}x=X(\Omega):=\sum_{n=-\infty}^{\infty} x[n] e^{-j \Omega n}, -\pi<\Omega\leq\pi$
+    \item Complex number: $X(\Omega)=|X(\Omega)| e^{j \Theta_{X}(\Omega)}$
+    \item FT corresponds to z-transform when $z=e^{j\Omega}$ (evaluated on unit circle)
+    \item Inverse FT $\mathcal{F}^{-1}$: $\{x[n]\}=\mathcal{F}^{-1}X:=\left\{\frac{1}{2\pi}\int_{-\pi}^{\pi}X(\Omega)e^{j\Omega n}d\Omega\right\}$
+    \item FT of not absolutely summable sequences (?)
+    \item Properties
+    \begin{itemize}
+        \item Linearity: $a_{1}\left\{x_{1}[n]\right\}+a_{2}\left\{x_{2}[n]\right\} \longleftrightarrow a_{1} X_{1}(\Omega)+a_{2} X_{2}(\Omega)$
+        \item Convolution: $\left\{x_{1}[n]\right\} *\left\{x_{2}[n]\right\} \longleftrightarrow X_{1}(\Omega) \cdot X_{2}(\Omega)$
+        \item Parseval's Theorem: $\sum_{n=-\infty}^{\infty}|x[n]|^{2}=\frac{1}{2 \pi} \int_{-\pi}^{\pi}|X(\Omega)|^{2} d \Omega$
+    \end{itemize}
+\end{itemize}
+
+\section*{Frequency Response of LTI System}
+
+\begin{itemize}
+    \item $y=u * h \longleftrightarrow Y(\Omega)=U(\Omega) H(\Omega)\therefore H(\Omega)=\frac{Y(\Omega)}{U(\Omega)}$
+    \item Complex number: $H(\Omega)=|H(\Omega)| e^{j \Theta_{H}(\Omega)}$\\
+    $|Y(\Omega)|=|U(\Omega)||H(\Omega)|$\\
+    $\Theta_{Y}(\Omega)=\Theta_{U}(\Omega)+\Theta_{H}(\Omega)$
+    \item Frequency response from LCCDE:\\
+    $H(\Omega)=\left.H(z)\right|_{z=e^{j \Omega}}\Rightarrow H(\Omega)=\frac{\sum_{k=0}^{M} b_{k} e^{-j \Omega k}}{\sum_{k=0}^{N} a_{k} e^{-j \Omega k}}$
+    \item Response to complex exponential sequences (applied $\forall n\in\mathbb{R}$)
+    \begin{itemize}
+        \item Eigenfunctions of LTI systems: $\{y[n]\}=\mathrm{G}\left\{z^{n}\right\}=H(z)\left\{z^{n}\right\}$\\
+        $\rightarrow y[n]=\left|H\left(\Omega_{0}\right)\right| e^{j \Theta_{H}\left(\Omega_{0}\right)} e^{j \Omega_{0} n}=\left|H\left(\Omega_{0}\right)\right| e^{j\left(\Omega_{0} n+\Theta_{H}\left(\Omega_{0}\right)\right)}$
+        \item $y$ has same frequency as $u$
+    \end{itemize}
+    \item Response to real sinusoids (applied $\forall n\in\mathbb{R}$):
+    $u[n]=e^{j\Omega_0n}\rightarrow y_1[n]=|H(\Omega_0)|\cos(\Omega_0n+\Theta_H(\Omega_0))$
+    \item Note: It does not always hold that if $\{x[n]\}$ is absolutely summable, we can change the order of integration and summation
+\end{itemize}
+
+\section*{Discrete Fourier Series (DFS)}
+\begin{itemize}
+    \item Alternative representation of periodic sequence $x$ with period $N$:
+    $x[n]=\frac{1}{N} \sum_{k=0}^{N-1} X[k] e^{j k \frac{2 \pi}{N} n}$, $k=0,1,...,N-1$ with $X[k]=\sum_{n=0}^{N-1} x[n] e^{-j k \frac{2 \pi}{N} n}$
+    \begin{itemize}
+        \item Periodicity allows summation over any $N$ consecutive values (denoted $\langle N\rangle$)
+    \end{itemize}
+    \item DFS operator $\mathcal{F}_s$: $X=\mathcal{F}_sx$, $x=\mathcal{F}_s^{-1}X,\ \mathcal{F}_s\mathcal{F}_s^{-1}=\mathcal{F}_s^{-1}\mathcal{F}_s=\mathbb{I}$
+    \item DFS is also $N$-periodic thus only one period considered ($\{X[k]\}\to X[k]$)
+    \item Orthogonality of complex exponentials:\\
+    $\frac{1}{N} \sum_{n=0}^{N-1} e^{j(r-k) \frac{2 \pi}{N} n}=\left\{\begin{array}{ll}1 & \text { for } r-k=m N, m \in \mathbb{Z} \\ 0 & \text { otherwise }\end{array}\right.$
+    \item Properties of DFS
+    \begin{itemize}
+        \item Linearity: $a_{1}\left\{x_{1}[n]\right\}+a_{2}\left\{x_{2}[n]\right\} \longleftrightarrow a_{1}\left\{X_{1}[k]\right\}+a_{2}\left\{X_{2}[k]\right\}$
+        \item Parseval's Theorem: $\sum_{n=0}^{N-1}|x[n]|^{2}=\frac{1}{N} \sum_{k=0}^{N-1}|X[k]|^{2}$
+    \end{itemize}
+    \item DFS coefficients of real signals $x[n]\in\mathbb{R}$: $X[N-k]=X^*[k]$, $X[0]$ always real
+    \item Response to complex exponential sequences
+    \begin{itemize}
+        \item $\{y[n]\}=G\{u[n]\}\to \left\{\frac{1}{N} \sum_{k=0}^{N-1} Y[k] e^{j k \frac{2 \pi}{N} n}\right\}=G\left\{\frac{1}{N} \sum_{k=0}^{N-1} U[k] e^{j k \frac{2 \pi}{N} n}\right\}=\frac{1}{N}\sum_{k=0}^{N-1}U[k]H(z=e^{jk\frac{2\pi}{N}})\{e^{jk\frac{2\pi}{N}n}\}\Rightarrow Y[k]=H(e^{jk\frac{2\pi}{N}})U[k]=H(\Omega=k\frac{2\pi}{N})U[k]$
+    \end{itemize}
+    \item FT of DFS: $X(\Omega)=\frac{2\pi}{N}\sum_{k=0}^{N-1} X[k]\delta(\Omega-k\frac{2\pi}{N})$
+    \begin{itemize}
+        \item DT FT of periodic signal is thus finite sum of scaled and shifted Dirac delta functions
+    \end{itemize}
+    \item $\sin (x)=\operatorname{Im}\left(e^{ix}\right)=\frac{e^{ix}-e^{-ix}}{2i}$
+    \item $\cos (x)=\operatorname{Re}\left(e^{ix}\right)=\frac{e^{ix}+e^{-ix}}{2}$
+    \item Frequency response:
+    $Y[k]=H\left(\Omega=k \frac{2 \pi}{N}\right) U[k]$
+\end{itemize}
+
+\section*{The Discrete Fourier Transform (DFT)}
+Used for sequences of finite length $N$ and with periodic extension $x_e[n]=x[n \text{ mod } N]$ for all $n$
+\begin{itemize}
+    \item Periodic extension:\\
+    $$x_{e}[n]=\frac{1}{N} \sum_{k=0}^{N-1} X_{e}[k] e^{j k \frac{2 \pi}{N} n} \text { for all } n$$ where $X_{e}[k]=\sum_{n=0}^{N-1} x_{e}[n] e^{-j k \frac{2 \pi}{N} n}$ for all $k$
+    \item IF POSSIBLE TRY REWRTIGING SEQUENCE IN SUCH A FORM THAT THE FOURIER COEFFICIENTS CAN BE READ OFF
+    \item $x_e$ is the extended signal of $x$. $x$ is only defined for $n=0,...,N-1$ and for $k=0,...,N-1$ as it's of finite length.
+    \item The DFT coefficients $X[k]$ of a finite-length signal are the DFS coefficients of the signals periodic extension: $X[k]=X_e[k]$
+    \item $X[k]$ exists at finite frequencies $\Omega_k=k\cdot\frac{2\pi}{N}$
+    \item FT of ${x[n]}={e^{j\Omega_0n}} \rightarrow X(\Omega)=2\pi\delta(\Omega-\Omega_0)$
+    \item If $\Omega_0$ is an integer of multiple $\frac{2\pi}{N}$, then: $k_0\frac{2\pi}{N}=\Omega_0 \rightarrow X(k_0)$ is located at the $\delta$-function and captures all signal power
+    \item If $\Omega_0$ is not an integer of multiple $\frac{2\pi}{N}$ (in the case where $N$ is too small or a non-periodic signal), then the signal power spreads over $X[k]\leftrightarrow$ all $X[k]\neq 0$
+    \item \textbf{Causal input:} $u[n]=\left\{\begin{array}{ll}e^{j \Omega n} & n \geq 0 \\ 0 & n<0\end{array}\right.$\\
+    If the LTI system G is stable: $y[n] \rightarrow H(z=e^{j\Omega})e^{j\Omega}$ as $n\rightarrow\infty$
+\end{itemize}
+\subsection*{Aliasing}
+\begin{itemize}
+    \item Definition: Effect of multiple CT frequencies mapping to the same DT frequencies
+    \item DT: $x[n]=\frac{1}{2 \pi} \int_{-\pi}^{\pi} X(\Omega) e^{j \Omega n} d \Omega$
+    \item CT: $x(t)=\frac{1}{2 \pi} \int_{-\infty}^{\infty} X(\omega) e^{j \omega t} d \omega$
+    \item $x(t)=e^{jwt}$ & $x(t)=e^{j(w+\frac{2\pi k}{T_s})\cdot t}$ \overset{CT \text{$\rightarrow$ DT}}{\text{$\longrightarrow$}} $\{x[n]\}=\{e^{j\omega T_s n}\}$
+    \item For a one-to-one CT$\rightarrow$DT relationship, one needs to limit the frequency range of the CT signal to a width of $\frac{2\pi}{T_s}$ and no overlapping of the components
+    \item If aliasing occurs: $\Omega\to \Omega_{alias}=2\pi-\Omega$
+    \item \textbf{Ensure:} $-\frac{\pi}{T_s}<\omega<\frac{\pi}{T_s}$ with \textbf{Nyquist frequency} $\frac{\pi}{T_s}$ or $\frac{1}{2T_s}$
+    \item Only frequencies below the Nyquist frequency can be sampled without aliasing. Nyquist frequency = $\frac{1}{2}\cdot$ DT sampling frequency.
+    \item No aliasing iff $f_s>2\cdot f_{max}$
+\end{itemize}
+
+\section*{System Identification}
+\begin{itemize}
+    \item Black-Box: No first-principle model, identification purely data-driven
+    \item $\rightarrow$ Objective: Identifying TF $H(z)$ of system. System's TF can be estimated based on frequency response estimate.
+    \item Grey-Box: First-principle model with unknown paramaters (identified with data)
+    \item White-Box: First-principle model, no unknown parameters, no data required
+\end{itemize}
+
+\subsection*{FD System Identification}
+\begin{itemize}
+    \item $u_d$, $y_d$ unknown; $u_e$ known input; $y_m=Gu_e+Gu_d+y_d$ measured
+    \item Design set of inputs, such that by analyzing $y_ m$ \& $u_e$, the frequency response of the system $H(\Omega)$ can be determined
+\end{itemize}
+\includegraphics[width=5cm]{Media/Sys_ID_FD.PNG}
+
+\subsection*{System ID based on Impulse Response (IR)}
+\textbf{Without noise:} $y_m=Gu_e$\\
+\begin{itemize}
+    \item Let $\{u_e[n]\}=\{h[n]\}$
+    \item Then $\left\{y_{m}[n]\right\}=\{h[n]\}$ and $H(\Omega)=\sum_{n=0}^{\infty} y_{m}[n] e^{-j \Omega n}$
+    \item In practice most system's IR, collect N pieces of data (N large enough so IR decays significantly)
+    \item DFT: $Y_{m}[k]=\sum_{n=0}^{N-1} y_{m}[n] e^{-j \frac{2 \pi k}{N} n}$ with $\Omega_k=\frac{2\pi k}{N}, k=0,1,\dots,N-1$
+    \item Estimation: $\widehat{H}\left(\Omega_{k}\right):=Y_{m}[k]=H\left(\Omega_{k}\right)-\underbrace{\sum_{n=N}^{\infty} h[n] e^{-j \Omega_{k} n}}_{H_{N}\left(\Omega_{k}\right)}$
+    \item $H_N(\Omega_k)$ is the error introduced by not measuring the entire duration of the IR. $H_N(\Omega_k)\rightarrow 0$ for $N\rightarrow \infty$
+\end{itemize}
+\textbf{With measurement noise:} $y_m[n]=h[n]+y_d[n]$ for $n=0,1,\dots,N-1$ where $E(y_d[n])=0$ and $E(y_d[n]y_d[m])=\sigma_y^2\delta[n-m]$
+\begin{itemize}
+    \item It follows: $\widehat{H}\left(\Omega_{k}\right)=Y_{m}[k]=H\left(\Omega_{k}\right)-H_{N}\left(\Omega_{k}\right)+Y_{d}[k]$ where $E(Y_d[k])=0$ and $E(|Y_d[k]|^2)=N\sigma_y^2$
+    \item Therefore: $E\left(\widehat{H}\left(\Omega_{k}\right)-H\left(\Omega_{k}\right)\right)=-H_{N}\left(\Omega_{k}\right)$
+    \item $N\rightarrow\infty$: $E\left(\left|\widehat{H}\left(\Omega_{k}\right)-H\left(\Omega_{k}\right)\right|^{2}\right)=H_{N}^{2}\left(\Omega_{k}\right)+N \sigma_{y}^{2}$, $N\sigma_y^2\rightarrow\infty$ as $N\rightarrow\infty$
+\end{itemize}
+
+\subsection*{System ID using Sinusoidal Inputs}
+More robust to noise; Pure sinusoid has energy at one frequency; energy of noise spread across all frequencies. \\
+\textbf{with noise:}
+\begin{itemize}
+    \item $y_m=Gu_e+y_d$ with $u_e[n]=e^{j\frac{2\pi}{N}ln}$, $n=0,1,\dots,N_T+N-1$ and $\Omega_l=\frac{2\pi l}{N}$
+    \item $\widehat{H}\left(\Omega_{l}\right):=\frac{Y_{m}[l]}{U_{e}[l]}=H\left(\Omega_{l}\right)-\frac{W[l]}{N}+\frac{Y_{d}[l]}{N}$
+    \item $\mathrm{E}\left(\widehat{H}\left(\Omega_{l}\right)-H\left(\Omega_{l}\right)\right)=-\frac{W[l]}{N}$ which approaches 0 as $N_T\rightarrow\infty$ or $N\rightarrow\infty$
+    \item $\mathrm{E}\left(\left|\widehat{H}\left(\Omega_{l}\right)-H\left(\Omega_{l}\right)\right|^{2}\right)=\frac{W^{2}[l]}{N^{2}}+\frac{\sigma_{y}^{2}}{N}$ which goes to 0 as $N\rightarrow0$
+    \item Experimental procedure:
+    \begin{itemize}
+        \item Choose $N_T$ large enough (for transient phase)
+        \item $l\epsilon[0,\frac{N-1}{2}$ if N is odd or $l\epsilon[0,\frac{N}{2}$ if N is even
+        \item Set $u_e[n]=A\cos(\Omega_ln)$ for $n=0,\dots, N_T+N-1$ where A scales input
+        \item Calculate:\\ $Y_{m}[l]=\sum_{n=N_{T}}^{N_{T}+N-1} y_{m}[n] e^{-j \Omega_{l} n}$ and $U_{e}[l]=\sum_{n=N_{T}}^{N_{T}+N-1} u_{e}[n] e^{-j \Omega_{l} n}=\frac{N A}{2}$
+        \item Frequency response estimate at frequency $\Omega_l$: $\widehat{H}\left(\Omega_{l}\right):=\frac{Y_{m}[l]}{U_{e}[l]}$
+    \end{itemize}
+\end{itemize}
+
+\subsection*{Closed Loop System Identification}
+\begin{itemize}
+    \item $y_m=Gu_e+Gu_d+y_d$ with $u_e=u_c+u_s$
+    \item If $u_e$ can be measured use open loop method: $\widehat{H}\left(\Omega_{l}\right):=\frac{Y_{m}[l]}{U_{e}[l]}$
+\end{itemize}
+\includegraphics[width=5cm]{Media/Sys_ID_CL.PNG}
+
+\subsection*{Transfer Function Identification}
+\begin{itemize}
+    \item Experiments yield estimates $\widehat{H}\left(\Omega_{l}\right)$ of $H(\Omega)$ at $L$ frequencies $\Omega_l$ for $l=0,1,...,L-1$. We set $\widehat{H}\left(\Omega_{l}\right)=H(\Omega)$
+    \item $H(z)=\frac{\sum_{k=0}^{B-1} b_{k} z^{-k}}{1+\sum_{k=1}^{A-1} a_{k} z^{-k}}$ with frequency response $H(\Omega)=\frac{\sum_{k=0}^{B-1} b_{k} e^{-j \Omega k}}{1+\sum_{k=1}^{A-1} a_{k} e^{-j \Omega k}}$
+    \item System order $A-1$
+    \item Systems equation can be converted to least square problem by minimizing $(F \Theta-g)^{\top}(F \Theta-g)$ where
+    \begin{itemize}
+        \item $\Theta=\left[\begin{array}{llllllll}a_{1} & a_{2} & \ldots & a_{A-1} & b_{0} & b_{1} & \ldots & b_{B-1}\end{array}\right]^{\top}$
+        \item $ \Theta$ : size $(A+B-1)$ vector (unknown)
+        \item $ F: \operatorname{size}(2 L) \times(A+B-1)$ matrix (known)
+        \item $G:$ size $(2 L)$ vector (known)
+        \item $G=F \Theta$, obtain $G$ and $F$ by setting $\hat{H}=H$
+        \item $G=\left[\begin{array}{c}g_{\Omega_{0}} \\ g_{\Omega_{1}} \\ \vdots \\ g_{\Omega_{L-1}}\end{array}\right]$, $g_{\Omega_{l}}
+        %\left[\begin{array}{c}
+            %Re(\widehat{H}\left(\Omega_{l}\right))\\
+            %Im(\widehat{H}\left(\Omega_{l}\right))
+        %\end{array}\right]
+        \in\mathbb{R}^{2\times 1}$
+        \item $F=\left[\begin{array}{c}f_{\Omega_{0}} \\ f_{\Omega_{}} \\ \vdots \\ f_{\Omega_{L-1}}\end{array}\right]$, $f_{\Omega_{l}}\in\mathbb{R}^{2\times (A+B-1)}$
+    \end{itemize}
+    \item Least-square solution $\Theta^{*}=\left(F^{\top} F\right)^{-1} F^{\top} g$ estimates TF coefficients
+    \item For existence of the solution matrix F must have full column rank
+    \begin{itemize}
+        \item $ 2 L \geq A+B-1$ if frequencies $\Omega_{l}=0$ and $\Omega_{l}=\pi$ were not tested;
+        \item $2 L \geq A+B$ if either $\Omega_{l}=0$ or $\Omega_{l}=\pi$ were tested;
+        \item $2 L \geq A+B+1$ if both $\Omega_{l}=0$ and $\Omega_{l}=\pi$ were tested.
+        \item $A$: number of $a_k$ coefficients, although $a_0$ is fixed at 1
+        \item $B$: number of $b_k$ coefficients
+        \item $L$: number of frequency measurements
+    \end{itemize}
+\end{itemize}
+
+\subsection*{Weighted Least Squares Method}
+\begin{itemize}
+    \item Useful variant for system ID: $F \Theta=g$ replaced by $WF\Theta=Wg$
+    \item $W$ is a $(2L\times2L$ square, diagonal matrix
+    \item Weights $w_l$ capture confidence in measurements
+    \item $\Theta^{*} =\left(\bar{F}^{\top} \bar{F}\right)^{-1} \bar{F}^{\top} \bar{g} =\left(F^{\top} W^{\top} W F\right)^{-1} F^{\top} W^{\top} W g$
+    \item Higher weights result in a better fit at the corresponding frequencies
+\end{itemize}
+
+\section*{Filtering}
+
+\subsection*{White Noise}
+For a white noise sequence it holds that
+\begin{itemize}
+    \item $E(x[n])=0$ (zero mean)
+    \item $E(x[n]x[l])=\delta[n-l]$ (uncorrelated across time)
+    \item Linearity $\Rightarrow E(X[k])=0\ \forall k$
+    \item $E(X^*[k]X[q])=
+    \begin{cases}
+    N,\ k=q\\
+    0,\ \text{otherwise}
+    \end{cases}$\\
+    (in FD all frequencies equally represented and uncorrelated, flat spectrum)
+    \item Good model for noise in physical processes; typically treated with low-pass filtering
+    \item Frequency content across all frequencies
+\end{itemize}
+
+\subsubsection*{White Noise Generation from PDFs}
+\begin{itemize}
+    \item Uniform distribution $p(x)=\frac{1}{b-a}$
+    \begin{itemize}
+        \item Zero mean: $a=-b, b>0$
+        \item Unit variance with zero mean: $\sigma^2=Var(X)=E[(X-\mu)^2]=\frac{1}{b-a}\int_a^b x^2dx\overset{!}{=}1\Rightarrow b=\sqrt{3}$
+    \end{itemize}
+    \item Normal distribution: $p(x)=\frac{1}{\sqrt{2 \pi \sigma^{2}}} e^{-\frac{(x-\mu)^{2}}{2 \sigma^{2}}}$
+    \begin{itemize}
+        \item Notation $x\sim\mathcal{N}(\mu,\sigma^2)$
+    \end{itemize}
+\end{itemize}
+
+\subsection*{Filter Types}
+\begin{itemize}
+    \item Low-Pass: passes low- and attenuates high frequencies
+    \item High-Pass: passes high- and attenuates low frequencies
+    \item Band-Pass/Band-Stop: passes/attenuates frequencies in a frequency band and attenuates/passes all other frequencies
+\end{itemize}
+
+\subsection*{Causal vs. Non-Causal Filtering}
+
+\subsubsection*{Non-Causal Filtering}
+\begin{itemize}
+    \item Process:
+    \begin{enumerate}
+        \item $\{u[n]\}\to\{U[k]\}\quad$ DFT
+        \item $\{U[k]\}\to\{Y[k]\}\quad$ Manipulate in FD
+        \item $\{Y[k]\}\to\{y[n]\}\quad$ Inverse DFT
+    \end{enumerate}
+    \item Causal filtering computationally more efficient
+    \item Non-causal filtering with causal filters
+    \begin{itemize}
+        \item Computational complexity of causal filtering
+        \item $\Tilde{y}=Gu,\ G$ real, causal LTI filter with TF $H(z)$\\
+        $y=\Tilde{G}\Tilde{y},\ \Tilde{G}$ real, anti-causal LTI filter with TF $H(z^{-1})\Rightarrow y=\Tilde{G}Gu\Rightarrow Y\left(e^{j \Omega}\right)=H\left(e^{-j \Omega}\right) H\left(e^{j \Omega}\right) U\left(e^{j \Omega}\right)$
+        \item Maintains advantage of non-causal filtering: no phase from filter
+        \item Note: $|\Tilde{H}(\Omega)|=|H(\Omega)|$, $\angle \Tilde{H}(\Omega)=-\angle H(\Omega)$
+    \end{itemize}
+\end{itemize}
+
+\subsection*{Non-Linear Filtering}
+
+\subsubsection*{Median Filter}
+\begin{itemize}
+    \item Non-causal: $y[n]=\operatorname{median}(u[n-M / 2], \ldots, u[n], \ldots, u[n+M/2]),\ M\in\mathbb{Z}^+$
+\end{itemize}
+
+\subsection*{Anti-Aliasing}
+\begin{itemize}
+    \item When sampling CT signal, frequency content must be below Nyquist frequency $f_N=\frac{\pi}{T_s}$ rad s$^{-1}$ to avoid aliasing (corrupted DT signal makes reconstruction to original CT signal impossible
+\end{itemize}
+
+\subsubsection*{Anti-Aliasing Filter (AAF)}
+\begin{itemize}
+    \item AAF used before sampling CT signal to attenuate frequencies above Nyquist frequency $f_N$ (would otherwise be aliased in lower frequency band during sampling)
+    \item AAF corner frequency at $f_N$
+    \item Corner/cutoff frequency $\omega_c$: power of signal reduced to half of input value $\Rightarrow |H(s=j\omega_c)|_{dB}=-3$ dB
+\end{itemize}
+
+\section*{Finite Response Filters}
+\begin{itemize}
+    \item $y[n]=\sum_{k=0}^{M-1} b_{k} u[n-k]$
+    \item $M$ = number of filter coefficients (filter length)
+    \item $M-1$ = filter order
+    \item $b_k\in\mathbb{R}$ are filter coefficients that describe dependence on current and previous inputs
+    \item Filter length = length of finite impulse response: $\{h\}=\{b_0,b_1,\dots,b_{M-1}\}$
+    \item FIR filters are always stable ($M-1$ poles at $z=0$)
+    \item $H(z)=\sum_{k=0}^{M-1} h[k] z^{-k} \quad \stackrel{z=e^{j \Omega}}{\longrightarrow} \quad H(\Omega)=\sum_{k=0}^{M-1} h[k] e^{-j \Omega k}=\sum_{k=0}^{M-1} b_{k} e^{-j \Omega k}$
+\end{itemize}
+
+\subsection*{Causal Moving Average (MA) Filter (Low-Pass FIR Filter)}
+\begin{itemize}
+    \item $y[n]=\frac{1}{M} \sum_{k=0}^{M-1} u[n-k]$, average over last $M$ samples $\rightarrow b_k=\frac{1}{M}$ for $k=0,\dots, M-1$
+    \item $H(\Omega)=\frac{1}{M} \frac{\left(1-e^{-j \Omega M}\right)}{\left(1-e^{-j \Omega}\right)}$; for constant signals $H(0)=1$
+    \item Zeros of MA filter at frequencies $\Omega=\frac{2\pi k}{M}$; $k\in\mathbb{Z}\neq 0$
+    \item Phase response: $\angle H(\Omega) \approx \arctan \left(-\frac{\Omega(M-1)}{2}\right) \approx-\frac{\Omega(M-1)}{2}$ for small $\Omega$
+    \item Magnitude response: $|H(\Omega)|=\left|\frac{\operatorname{sinc}\left(\frac{\Omega M}{2}\right)}{\operatorname{sinc}\left(\frac{\Omega}{2}\right)}\right|$ $\approx\left|\operatorname{sinc}\left(\frac{\Omega M}{2}\right)\right|$ for small $\Omega$
+    \begin{itemize}
+        \item $\frac{\sin{x}}{x}=\text{sinc}(x),\  \text{sinc}(0)=1$
+    \end{itemize}
+    \item Fast MA filter: $y[n]=y[n-1]+\frac{u[n]-u[n-M]}{M}+d[n]$
+    \item Fast MA filter with numerical errors: $y[n]=\frac{1}{M} \sum_{k=0}^{M-1} u[n-k]+d[n]$
+\end{itemize}
+
+\subsection*{Weighted Moving Average (WMA) Filter}
+\begin{itemize}
+    \item $y[n]=\frac{1}{S} \sum_{k=0}^{M-1} w_{k} u[n-k]$
+    \item $w_k$ is a decreasing function of $k$ and denotes weight given to input: $w_k=(M-k)$
+    \item $S=\frac{M(M+1)}{2}$ (normalization constant)
+    \item Differnce MA and WMA: WMA less emphasis on older inputs $\rightarrow$ less aggressive with better i.e. smaller phase response
+\end{itemize}
+
+\subsection*{Non-Causal Moving Average Filter}
+\begin{itemize}
+    \item Includes past, current and future inputs
+    \item IR: $h=\{\dots,0,\frac{1}{M},\dots,\frac{1}{M},\dots,\frac{1}{M},0,\dots\}$; $M$ is odd
+    \item Frequency response: $ H(\Omega) =\frac{1}{M} \sum_{k=0}^{M-1} e^{-j \Omega\left(k-\frac{M-1}{2}\right)}=e^{j \Omega\left(\frac{M-1}{2}\right)} H_{\mathrm{MA}}(\Omega)$
+    \item $H_{\mathrm{MA}}(\Omega)$ frequency response if causal MA filter, just a phase of $\Omega(\frac{M-1}{2})$ is added. Phase moves from $0\to\pi$
+\end{itemize}
+
+\subsection*{Non-Causal Weighted Moving Average Filter}
+\begin{itemize}
+    \item Low-pass filter with zero phase
+    \item Impulse response: $h[n]=\frac{1}{S} \tilde{h}[n]$ for all times $n,$ where $S=\sum_{k=-\infty}^{\infty} \tilde{h}[n]$ INSERT IMAGE OF TILDE(HN)
+    \item If $H(z)$ is the TF of a MA filter with $M$ coefficients, then $H(z)H(z^{-1})$ is a non-causal WMA filter with $2M-1$ coeff.
+\end{itemize}
+
+\subsection*{Phase}
+\begin{itemize}
+    \item Phase delay = $-\angle H(\Omega) / \Omega$; states how many samples a sinusoid at frequency $\Omega$ is delayed by the filter
+    \item Linear phase: If $\angle H(\Omega)$ linear in $\Omega$, phase delay of filter is constant
+\end{itemize}
+
+\subsection*{Differentiation using FIR filters}
+\begin{itemize}
+    \item Let $y(t)=\dot{u}(t)$:
+    \begin{itemize}
+        \item Causal: $y(t) \approx \frac{u(t)-u(t-\tau)}{\tau}$ (Euler Backwards)
+        \item Anti-causal: $y(t) \approx \frac{u(t+\tau)-u(t)}{\tau}$ (Euler Forward)
+        \item Non-causal: $y(t) \approx \frac{u(t+\tau)-u(t-\tau)}{2 \tau}$ (in future and past)
+    \end{itemize}
+
+    \item For $\tau=T_S$:
+\begin{itemize}
+    \item Causal: $y_{\mathrm{C}}[n]=\frac{1}{T_{s}}(u[n]-u[n-1])$
+    \item Anti-causal: $y_{\mathrm{A}}[n]=\frac{1}{T_{s}}(u[n+1]-u[n])$
+    \item Non-causal: $y_{\mathrm{N}}[n]=\frac{1}{2 T_{s}}(u[n+1]-u[n-1])$
+\end{itemize}
+\item Frequency response:
+\begin{itemize}
+    \item Causal: $H_{\mathrm{C}}(z)=\frac{1-z^{-1}}{T_{s}}=2 j \frac{e^{-j \Omega / 2}}{T_{s}} \sin \Omega / 2$
+    \item Anti-causal: $H_{\mathrm{A}}(z)=z H_{\mathrm{C}}(z)=2 j \frac{e^{j \Omega / 2}}{T_{s}} \sin \Omega / 2$
+    \item Non-causal: $H_{\mathrm{N}}(z)=\frac{1}{2 T_{s}}\left(z-z^{-1}\right)=\frac{j \sin \Omega}{T_{s}}$
+\end{itemize}
+\item Higher derivatives:
+    \begin{itemize}
+        \item $y(t)=\ddot{u}(t)\approx \frac{\dot{u}(t)-\dot{u}(t-\tau)}{\tau}\approx\frac{u(t)-u(t-\tau)-u(t-\tau)+u(t-2 \tau)}{\tau^{2}}$\\
+        $\Rightarrow y[n]=\frac{1}{T_{s}^{2}}(u[n]-2 u[n-1]+u[n-2])$,  if $\tau=T_{s}$
+    \end{itemize}
+
+\end{itemize}
+\section*{Infinite Impulse Response (IIR) Filter}
+
+\begin{itemize}
+    \item $y[n]=\sum_{k=0}^{M-1} b_{k} u[n-k]-\sum_{k=1}^{N-1} a_{k} y[n-k]$
+    \item Filter order $\text{max}(M-1, N-1)$ is number of delay elements or states required for implementation
+    \item Output of causal IIR filter depends on input and previously generated outputs (implies infinite length of response)
+    \item Stability depends on $a_k$
+    \item Advantage over FIR: meet filter specs with lower filter order
+    Transfer function: $H(z)=\frac{\sum_{k=0}^{M-1} b_{k} z^{-k}}{1+\sum_{k=1}^{N-1} a_{k} z^{-k}} \stackrel{z=e^{j \Omega}}{\longrightarrow} H(\Omega)=\frac{\sum_{k=0}^{M-1} b_{k} e^{-j \Omega k}}{1+\sum_{k=1}^{N-1} a_{k} e^{-j \Omega k}}$
+    \item Goal of design: find $a_k$ and $b_k$ s.t. filter meets specs and is stable (often done with established CT methods and subsequent transformation to DT)
+\end{itemize}
+
+\subsection*{First-Order Low-Pass Filter}
+
+\begin{itemize}
+    \item Causal, first-order, low-pass IIR filter difference equation: $y[n]=\alpha y[n-1]+(1-\alpha) u[n],\ 0\leq\alpha <1$ (note: IIR $\Leftrightarrow \alpha\neq 0$)
+    \item Transfer function: $H(z)=\frac{1-\alpha}{1-\alpha z^{-1}}$
+    \item Single pole at $z=\alpha\Rightarrow 0\leq\alpha <1$ for stability
+    \item Magnitude response (monotonically non-increasing): $|H(\Omega)|=\frac{1-\alpha}{\sqrt{(1-\alpha \cos \Omega)^{2}+\alpha^{2} \sin ^{2} \Omega}}$
+    \item Phase response: $\angle H(\Omega)=\arctan \left(\frac{-\alpha \sin \Omega}{1-\alpha \cos \Omega}\right)$ therefore $-\frac{\pi}{2}<\angle H(\Omega) \leq 0$
+\end{itemize}
+
+\subsubsection*{Design Considerations}
+\begin{itemize}
+    \item $\alpha$ chosen based on desired decay time $T_0$ (value $e^{-1}$): $\alpha=e^{-\frac{1}{n}}$ with $n=\frac{T_0}{T_s}$; for $T_s<<T_0$: $\alpha\approx 1-\frac{T_s}{T_0}$
+\end{itemize}
+
+\subsubsection*{Connection to CT Systems}
+\begin{itemize}
+    \item First-order low-pass TF in CT: $H(s)=\frac{1}{\tau s+1} \leftrightarrow \dot{y}(t)=-\frac{1}{\tau}(y(t)-u(t))$
+    \item With $u(t)=0$ for $t\geq 1$ and $y(0)=1$ decay time is $\tau$
+    \item Assuming $u=const.$ over sample period $T_s$ gives $\left[\begin{array}{l}\dot{y} \\ \dot{u}\end{array}\right]=\left[\begin{array}{cc}-\frac{1}{\tau} & \frac{1}{\tau} \\ 0 & 0\end{array}\right]\left[\begin{array}{l}y \\ u\end{array}\right] \quad 0 \leq t<T_{s}$; solution $\left[\begin{array}{l}y\left(T_{s}^{-}\right) \\ u\left(T_{s}^{-}\right)\end{array}\right]=\exp \left(\left[\begin{array}{cc}-\frac{T_{s}}{\tau} & \frac{T_{s}}{\tau} \\ 0 & 0\end{array}\right]\right)\left[\begin{array}{l}y(0) \\ u(0)\end{array}\right]=\left[\begin{array}{cc}e^{-\frac{T_{s}}{\tau}} & 1-e^{-\frac{T s}{\tau}} \\ 0 & 1\end{array}\right]\left[\begin{array}{l}y(0) \\ u(0)\end{array}\right]$
+    (time invariant system implies this solution is valid on any time interval)
+    \item Setting $T_0=\tau$ the resulting CCDE is $y[n]=e^{-\frac{T_s}{T_{0}}} y[n-1]+\left(1-e^{-\frac{T_s}{T_{0}}}\right) u[n-1]=\alpha y[n-1]+(1-\alpha) u[n-1]$
+\end{itemize}
+
+\subsection*{IIR Filter Design}
+
+\subsubsection*{CT Butterworth Filter Design}
+
+\begin{itemize}
+    \item General purpose low-pass filter
+    \item Frequency response: $R(\omega)=\frac{1}{\sqrt{1+\omega^{2 K}}}$, $K$: filter order
+    \item Bode diagram: $-20\cdot K$ dB/dec gradient from $\omega=1$ rad/s onwards (corner frequency)
+    \item No ripples: $\frac{d R}{d \omega}=-K R^{3} \omega^{2 K-1}<0$ for all $\omega>0$
+    \item Maximally flat: derivatives up to $2K-1$ are zero
+    \item Transfer function structure of Butterworth filters: $H(s)=\frac{1}{\prod_{k=1}^{K}\left(s-s_{k}\right)}$ with $s_{k}=e^{\frac{j(2 k+K-1) \pi}{2 K}}$ for $k=1,...,K$
+    \item Note: poles of CT filter lie on unit circle in the $s$-plane
+    \item Implement corner frequency $\omega_c$ by changing $s\to \frac{s}{\omega_c}$
+\end{itemize}
+
+\subsubsection*{Bilinear Transform (Tustin's Method)}
+
+\begin{itemize}
+    \item Convert CT filter to DT filter by substituting $s=\frac{2}{T_s}\left(\frac{z-1}{z+1}\right)$, sampling time $T_s$\\
+    Motivation: equivalent time shift operators in CT and DT: $z=e^{sT_s}$, for small $sT_s$, $e^{s T_{s}}=z=\frac{e^{s \frac{T_{s}}{2}}}{e^{-s \frac{T_{s}}{2}}} \approx \frac{1+s \frac{T_{s}}{2}}{1-s \frac{T_{s}}{2}}$ with inverse $s=\frac{2}{T_{s}}\left(\frac{z-1}{z+1}\right)$
+    \item Bilinear transform along imag. axis of $s$-plane: $s=j\omega$; $|z(j\omega)|=1$ (bilinear transform maps imaginary axis of $s$-plane onto unit circle in $z$-plane $\therefore\ z=e^{j\Omega}$)
+    \item Therefore DT-CT frequency mapping is $\angle z=\angle e^{j\Omega}=\Omega=2\arctan(\omega\frac{T_s}{2})$ (frequency warping i.e. CT frequencies $-\infty<\omega<\infty$ compressed to DT frequencies $-\pi<\Omega<\pi$)
+    \item Summary: CT frequency response (CT TF evaluated on imaginary axis at $s=j\omega$) directly corresponds to DT frequency response at $\Omega=2\arctan(\omega\frac{T_s}{2})$ (DT TF evaluated on unit circle at $z=e^{j\Omega}$)
+    \item Approximation for small $\omega T_s$: $\Omega\approx 2(\omega\frac{T_s}{2})=\omega T_s$
+    \item Stable CT poles mapped to stable DT poles
+    \item Further advantage of bilinear transform: frequency responses at highest possible frequencies are equal for CT and DT: $H(z=-1=e^{-j\pi})=H(s\to j\omega)=0$
+\end{itemize}
+
+\section*{Filter Design}
+\subsection*{High-Pass Filter Design}
+\begin{itemize}
+    \item Ideal frequency responses in CT:\\ $H_{\mathrm{LPI}}(\omega)=\left\{\begin{array}{ll}1 & 0 \leq \omega \leq \omega_{c} \\ 0 & \omega_{c}<\omega\end{array}\right.$, 
+$H_{\mathrm{HPI}}(\omega)=\left\{\begin{array}{ll}0 & 0 \leq \omega \leq \omega_{c} \\ 1 & \omega_{c}<\omega\end{array}\right.$
+    \item $H_{\mathrm{HPI}}(\omega)=1-H_{\mathrm{LPI}}(\omega)\rightarrow H_{\mathrm{HP}}(s)=1-H_{\mathrm{LP}}(s)$
+    \item $1^{st}$ order: $H_{\mathrm{LP}}(s)=\frac{\omega_{c}}{s+\omega_{c}}$
+    \item $2^{nd}$ order: $H_{\mathrm{LP}}(s)=\frac{\omega_{c}^{2}}{s^{2}+\sqrt{2} \omega_{c} s+\omega_{c}^{2}}$
+\end{itemize}
+\textbf{Design CT Highpass}:
+\begin{itemize}
+    \item Given $\omega_c$, first design a low pass filter $H_{LP}(s)$ with $\frac{1}{\omega_c}$ and then calculate $H_{HP}(s)=H_{LP}(s^{-1})$
+\end{itemize}
+\textbf{Design DT Highpass}:
+\begin{itemize}
+    \item Given $\Omega_c$, $0<\Omega_c<\pi$, design $H_{LP}(z)$ with $\omega_c$ at $\pi-\Omega_c$,$0<\pi-\Omega_c<\pi$ and then calculate $H_{HP}(z)=H_{LP}(-z)$
+\end{itemize}
+\subsection*{Band-Pass Filter Design}
+\begin{itemize}
+    \item Ideal frequency response with corner frequencies $\omega_0$ and $\omega_1>\omega_0$\\
+    $H_{\mathrm{BPI}}(\omega)=\left\{\begin{array}{ll}0 & 0 \leq \omega \leq \omega_{0} \\ 1 & \omega_{0}<\omega \leq \omega_{1} \\ 0 & \omega_{1}<\omega\end{array}\right.$
+    \item $H_{\mathrm{BP}}(s)=H_{\mathrm{LP}}(s) H_{\mathrm{HP}}(s)$ provided that $\frac{\omega_1}{\omega_0}>>1$
+    \item If $\omega_0,\omega_1$ are too close to each other, attenuation in band pass occurs (undesirable)
+\end{itemize}
+\textbf{Low Pass to Band Pass in CT}:
+\begin{itemize}
+    \item First design a low pass filter with $\omega_c=\omega_1-\omega_0$, transform with $s \rightarrow \frac{s^{2}+\omega_{s}^{2}}{s}$ where $\omega_{s}=\sqrt{\omega_{0} \omega_{1}}$ is center of band pass in a bode plot. $\frac{\omega_1}{\omega_0}>>1$
+    \item Low frequencies of BP are mapped to high frequencies of LP
+    \item High frequencies of BP are mapped to high frequencies of LP
+    \item Frequency $\omega_s$ of BP is mapped to frequency of 0 on lowpass
+    \item Corner frequencies of BP are mapped to corner frequencies of LP
+\end{itemize}
+\textbf{Low Pass to Band Pass in DT}:
+\begin{itemize}
+    \item $z \rightarrow-z^{2}$
+    \item centered at DT frequency $\frac{\pi}{2}$
+\end{itemize}
+\subsection*{Band stop filter design}
+\begin{itemize}
+    \item Ideal frequency response with corner frequencies $\omega_0$ and $\omega_1>\omega_0$
+    \item $H_{\mathrm{BSI}}(\omega)=\left\{\begin{array}{ll}1 & 0 \leq \omega \leq \omega_{0} \\ 0 & \omega_{0}<\omega \leq \omega_{1} \\ 1 & \omega_{1}<\omega\end{array}\right.$
+    \item Adding a LP response with $\omega_0$ to a high pass response with $\omega_1$
+    \item $H_{\mathrm{BS}}(s)=H_{\mathrm{LP}}(s)+H_{\mathrm{HP}}(s)$; $\frac{\omega_1}{\omega_0}>>1$
+    \item If $\omega_0, \omega_1$ are close, bad attenuation in BP and unwanted attenuation in pass band
+\end{itemize}
+\subsection*{Notch Filter Design}
+\begin{itemize}
+    \item Band stop filters with very narrow stop band, rejecting frequencies close to $\omega_c$
+    \item $H_{\mathrm{NOI}}(\omega)=\left\{\begin{array}{ll}1 & 0 \leq \omega<\omega_{c}-\varepsilon \\ 0 & \omega_{c}-\varepsilon \leq \omega \leq \omega_{c}+\varepsilon \\ 1 & \omega_{c}+\varepsilon<\omega\end{array}\right.$
+    \item $\epsilon$: width of stop band (small)
+    \item $2^{nd}$ order: $H_{\mathrm{NO}}(s)=\frac{s^{2}+\omega_{c}^{2}}{s^{2}+\sqrt{2} s \omega_{c}+\omega_{c}^{2}}$
+\end{itemize}
+\subsection*{Frequency Warping}
+\textbf{Connection between $\omega$ and $\Omega$}
+\begin{itemize}
+    \item $\omega=0 \rightarrow \Omega=0$; $\omega=\infty \rightarrow \Omega=\pi$; $\omega=\frac{2}{T_s} \rightarrow \Omega=\frac{\pi}{2}$; $s=j\omega \rightarrow z=e^{j\Omega}$; 
+    $z=0 \rightarrow s=-\frac{2}{T_s}$; $z=\infty \rightarrow s=\frac{2}{T_s}$; stable CT poles are also stable DT poles.
+    \item DT sinusoid $\Omega \rightarrow$ CT sinusoid $\frac{\Omega}{T_s} \rightarrow$ $\frac{\Omega}{T_s} = 2 \arctan \left(\omega \frac{T_{s}}{2}\right) \frac{1}{T_{s}} \rightarrow \omega$ as $\omega \rightarrow 0$
+\end{itemize}
+\textbf{Prewarping}:
+\begin{itemize}
+    \item Let $\omega_c$ be the desired CT corner frequency of a DT filter.
+    \item Let $T_s$ be the sampling period $\rightarrow$ $\bar{\omega}_{c}=\frac{2}{T_{s}} \tan \left(\frac{\omega_{c} T_{s}}{2}\right)$
+    \item If $\Omega_{c}=2 \arctan \left(\bar{\omega}_{c} \frac{T_{s}}{2}\right)$, then $\frac{\Omega_{c}}{T_{s}}=2 \arctan \left(\tan \left(\frac{\omega_{c} T_{s}}{2}\right)\right) \frac{1}{T_{s}}=\omega_{c}$
+    \item Design CT filter with $\bar{\omega}_c$ and obtain H(s), then apply bilinear transform to obtain DT filter H(z)
+\end{itemize}
+
+\vfill\null
+\columnbreak
+\subsection*{IIR vs FIR Filter Design}
+\begin{tabular}{lll}
+\hline Property & FIR & IIR \\
+\hline Stability & Always stable & Can be unstable \\
+\hline Numerical & Errors do not accumulate & Errors can accumulate \\
+\hline Order & Usually needs to be high order & Can be effective at low order \\
+\hline Sensitivity & Can be very sensitive to small filter parameter deviations at higher orders & Can be very sensitive to small filter parameter deviations at higher orders \\
+\hline Shape & Very flexible, arbitrary shapes & Not as flexible \\
+\hline Causality & Does not have to be causal & Almost always causal \\
+\hline
+\end{tabular}
+
+\section*{Miscellaneous}
+
+\begin{itemize}
+    \item Low pass filter: $H(z=e^{j\cdot 0}=1)\approx 1$, $H(z=e^{j\cdot \pi}=-1)\approx 0$
+    \item High pass filter: vice versa
+    \item Band pass filter: $H(1)\approx 0$, $H(-1)\approx 0$
+    \item A causal, discrete-time LTI system is always fully characterized by its transfer function
+    \item If there exists a causal and stable interpretation of a particular discrete-time LTI system, there always exists an anti-causal and unstable interpretation of the same system
+\end{itemize}
